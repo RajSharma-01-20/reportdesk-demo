@@ -1,0 +1,28 @@
+services:
+  - type: web
+    name: reportdesk-demo
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health/ready
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: AUTH_MODE
+        value: supabase
+      - key: EMAIL_STORAGE
+        value: database
+      - key: SERVE_FRONTEND
+        value: "true"
+      - key: DEMO_SEED
+        value: "false"
+      - key: RETENTION_DAYS
+        value: "14"
+      - key: DATABASE_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false

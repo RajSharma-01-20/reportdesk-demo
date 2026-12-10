@@ -1,0 +1,44 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: reportdesk
+      POSTGRES_USER: reportdesk
+      POSTGRES_PASSWORD: local-only-change-before-deploy
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reportdesk -d reportdesk"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    volumes:
+      - reportdesk-db:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+    environment:
+      APP_ENV: development
+      AUTH_MODE: local
+      EMAIL_STORAGE: database
+      DATABASE_URL: postgresql+psycopg://reportdesk:local-only-change-before-deploy@db:5432/reportdesk
+      DEMO_SEED: "true"
+      RETENTION_DAYS: "90"
+      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${REPORTDESK_BACKEND_PORT:-8000}:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ""
+    depends_on:
+      - backend
+    ports:
+      - "127.0.0.1:${REPORTDESK_FRONTEND_PORT:-8080}:8080"
+
+volumes:
+  reportdesk-db:

@@ -1,0 +1,29 @@
+From: Payroll Services <payroll@payroll-workspace.example>
+Reply-To: Payroll Help <payroll-help@fastmail.example>
+Return-Path: <bounce@mailer.example>
+To: mei.tanaka@company.example
+Subject: Confirm your payroll profile
+Date: Tue, 09 Dec 2026 09:14:00 +0000
+Message-ID: <demo-1842@payroll-workspace.example>
+Authentication-Results: demo.local; spf=softfail; dkim=none; dmarc=fail
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="demo-boundary"
+
+--demo-boundary
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Hello Mei,
+
+Please confirm your payroll profile today to avoid a delay. Continue here:
+https://payroll-update.example/confirm
+
+Thank you,
+Payroll Support
+--demo-boundary
+Content-Type: text/plain; name="payroll-details.txt"
+Content-Disposition: attachment; filename="payroll-details.txt"
+Content-Transfer-Encoding: base64
+
+RGVtbyBhdHRhY2htZW50IGRhdGEu
+--demo-boundary--

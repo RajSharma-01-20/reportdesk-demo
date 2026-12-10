@@ -1,0 +1,9 @@
+{
+  "app": "npx ts-node --prefer-ts-exts bin/reportdesk.ts",
+  "context": {
+    "domainName": "reportdesk.example.com",
+    "certificateArn": "arn:aws:acm:us-east-1:111111111111:certificate/00000000-0000-0000-0000-000000000000",
+    "retentionDays": 90,
+    "uploadRateLimit": 60
+  }
+}
