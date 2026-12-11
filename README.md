@@ -2,6 +2,14 @@
 
 ReportDesk is an employee suspicious-email reporting and analyst triage workflow. It extracts observable evidence from an uploaded `.eml` file and gives a human analyst a private queue to review, ask follow-up questions, and record an assessment. Extracted signals are not a maliciousness verdict.
 
+## Interface previews
+
+These static UI previews illustrate the sign-in screen and employee reporting flow without exposing an account or report. Employees attach an `.eml` file, select what they noticed and what they did, then send the report to a human analyst for review.
+
+![ReportDesk organization sign-in page preview](docs/images/sign-in-preview.svg)
+
+![ReportDesk employee email reporting form preview](docs/images/employee-report-preview.svg)
+
 ## What the app does
 
 ### Employee
