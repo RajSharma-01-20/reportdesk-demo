@@ -2,6 +2,14 @@
 
 ReportDesk is an employee suspicious-email reporting and analyst triage workflow. It extracts observable evidence from an uploaded `.eml` file and gives a human analyst a private queue to review, ask follow-up questions, and record an assessment. Extracted signals are not a maliciousness verdict.
 
+## Live demo
+
+[Open the deployed ReportDesk sign-in page](https://reportdesk-demo.onrender.com).
+
+Accounts are provisioned by the workspace administrator in Supabase. Render’s free service can sleep after inactivity, so the first visit may take about a minute to load. Use synthetic email files only.
+
+The localhost addresses later in this README are for local development; the deployed demo is linked above.
+
 ## Interface previews
 
 These static UI previews illustrate the sign-in screen and employee reporting flow without exposing an account or report. Employees attach an `.eml` file, select what they noticed and what they did, then send the report to a human analyst for review.
@@ -119,7 +127,7 @@ This is a demo configuration, not a production security boundary. Render’s fre
 To deploy this demo:
 
 1. Create a Supabase Free project and copy its project URL, publishable/anon key, and **Session pooler** PostgreSQL connection string. Use SSL (`sslmode=require`) and keep the database password private.
-2. Create a private GitHub repository for this project and connect it to Render as a Blueprint using `render.yaml`. The blueprint asks for `DATABASE_URL`, `SUPABASE_URL`, and `SUPABASE_ANON_KEY`; do not commit these values into the repository. Use the Supabase Session pooler URI, with the username and password supplied by Supabase and `sslmode=require`.
+2. Connect a GitHub repository to Render as a Blueprint using `render.yaml`. The blueprint asks for `DATABASE_URL`, `SUPABASE_URL`, and `SUPABASE_ANON_KEY`; do not commit these values into the repository. Use the Supabase Session pooler URI, with the username and password supplied by Supabase and `sslmode=require`.
 3. In Supabase Authentication settings, turn off public sign-ups. The login screen is for accounts the workspace owner provisions in Supabase Authentication → Users. No email sender is required for this flow.
 4. Wait for the Render deploy and `/api/health/ready` check to succeed. Create one employee account in Supabase Authentication → Users. To create an analyst, create a separate user and set its **App Metadata** JSON to `{"role":"analyst"}`. Share the initial passwords privately. The analyst must sign out and back in after a role change.
 5. Verify employee submission, report status, analyst queue and review, context requests/replies, notes, audit history, and original `.eml` download using synthetic messages. Delete demo records and the Supabase project when finished if you no longer need them.
