@@ -40,6 +40,25 @@ from .storage import delete_original, read_original, save_original
 logger = logging.getLogger("reportdesk.api")
 ALLOWED_STATUSES = {"new", "in_review", "waiting", "resolved"}
 ALLOWED_DISPOSITIONS = {"suspicious", "benign", "needs_context"}
+ALLOWED_REPORTER_CONCERNS = {
+    "unexpected_sender",
+    "unusual_link",
+    "password_or_mfa_request",
+    "payment_request",
+    "unexpected_attachment",
+    "urgent_or_threatening_language",
+    "something_else",
+    "unsure",
+}
+ALLOWED_ACTIONS_TAKEN = {
+    "nothing_yet",
+    "clicked_link",
+    "opened_attachment",
+    "replied",
+    "entered_credentials_or_mfa",
+    "reported_elsewhere",
+    "unsure",
+}
 SAMPLE_EMAIL = Path(__file__).resolve().parents[1] / "samples" / "demo-payroll.eml"
 
 
@@ -141,6 +160,8 @@ def _summary(report: Report) -> dict:
         "updated_at": _created_at(report.updated_at),
         "reporter_name": report.reporter_name,
         "reason": report.reason,
+        "concerns": report.concerns or [],
+        "actions_taken": report.actions_taken or [],
         "filename": report.filename,
         "size_bytes": report.size_bytes,
         "subject": report.subject,
@@ -246,6 +267,8 @@ def _create_report(
     raw_email: bytes,
     filename: str,
     reason: str,
+    concerns: list[str],
+    actions_taken: list[str],
     principal: Principal,
 ) -> Report:
     try:
@@ -263,6 +286,8 @@ def _create_report(
         reporter_name=principal.username[:120] or "Employee",
         reporter_email=None,
         reason=reason[:2000],
+        concerns=concerns,
+        actions_taken=actions_taken,
         filename=filename.replace("\\", "/").rsplit("/", 1)[-1][:255],
         size_bytes=len(raw_email),
         raw_email=raw_email if settings.email_storage == "database" else None,
@@ -299,6 +324,8 @@ def _seed_demo_report() -> None:
             SAMPLE_EMAIL.read_bytes(),
             SAMPLE_EMAIL.name,
             "The message asks me to confirm payroll details through a link.",
+            ["payment_request", "unusual_link"],
+            ["nothing_yet"],
             Principal("local-demo-employee", "Mei Tanaka", "employee", ("Employees",)),
         )
         report.assignee = "Security analyst"
@@ -504,6 +531,8 @@ def add_employee_message(
 async def submit_report(
     file: Annotated[UploadFile, File()],
     reason: Annotated[str, Form()] = "",
+    concerns: Annotated[list[str] | None, Form()] = None,
+    actions_taken: Annotated[list[str] | None, Form()] = None,
     principal: Principal = Depends(get_current_principal),
     db: Session = Depends(get_db),
 ) -> dict:
@@ -513,13 +542,31 @@ async def submit_report(
     await file.close()
     if len(content) > MAX_EMAIL_BYTES:
         raise HTTPException(status_code=413, detail="Email files must be 5 MB or smaller.")
-    if len(reason) > 2000:
+    concerns = concerns or []
+    actions_taken = actions_taken or []
+    if (
+        len(reason) > 2000
+        or len(concerns) > len(ALLOWED_REPORTER_CONCERNS)
+        or len(actions_taken) > len(ALLOWED_ACTIONS_TAKEN)
+    ):
         raise HTTPException(status_code=422, detail="A report field exceeds its maximum length.")
+    normalized_concerns = list(dict.fromkeys(value.strip() for value in concerns))
+    normalized_actions = list(dict.fromkeys(value.strip() for value in actions_taken))
+    if any(value not in ALLOWED_REPORTER_CONCERNS for value in normalized_concerns):
+        raise HTTPException(status_code=422, detail="Choose valid concern options.")
+    if "unsure" in normalized_concerns and len(normalized_concerns) > 1:
+        raise HTTPException(status_code=422, detail="Choose either a concern or unsure.")
+    if any(value not in ALLOWED_ACTIONS_TAKEN for value in normalized_actions):
+        raise HTTPException(status_code=422, detail="Choose valid action options.")
+    if ({"nothing_yet", "unsure"} & set(normalized_actions)) and len(normalized_actions) > 1:
+        raise HTTPException(status_code=422, detail="Nothing yet and unsure must be selected on their own.")
     report = _create_report(
         db,
         content,
         file.filename,
         reason.strip(),
+        normalized_concerns,
+        normalized_actions,
         principal,
     )
     return _summary(report)

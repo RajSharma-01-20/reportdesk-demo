@@ -28,7 +28,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent, type FormEvent } from "react";
 import { addEmployeeMessage, addNote, downloadOriginal, getMyReport, getMyReports, getReport, getReports, getReportStatus, requestContext, submitReport, updateReport } from "./api";
 import { initializeAuth, onUnauthorized, signIn, signOut, useLocalRole, type AuthState } from "./auth";
-import type { Disposition, EmployeeReport, ReportDetail, ReportStatus, ReportStatusReceipt, ReportSummary } from "./types";
+import { REPORTER_ACTIONS, REPORTER_CONCERNS, type Disposition, type EmployeeReport, type ReportDetail, type ReportStatus, type ReportStatusReceipt, type ReportSummary, type ReporterAction, type ReporterConcern } from "./types";
 
 type View = "analyst" | "my_reports" | "submit" | "receipt";
 type QueueTab = "needs_review" | "in_progress" | "resolved";
@@ -598,6 +598,8 @@ function CaseView({
   busy: boolean;
 }) {
   const isResolved = detail.status === "resolved";
+  const reportedConcerns = detail.concerns || [];
+  const reportedActions = detail.actions_taken || [];
   return (
     <article className="case-content">
       <div className="case-topline">
@@ -610,7 +612,12 @@ function CaseView({
         <span><Clock3 size={14} />{formatAge(detail.created_at)}</span>
       </div>
 
-      {detail.reason && <div className="reporter-note"><span className="note-label">Reporter’s note</span><p>{detail.reason}</p></div>}
+      {(reportedConcerns.length > 0 || reportedActions.length > 0 || detail.reason) && <section className="reporter-context" aria-label="Reporter context">
+        <div className="section-kicker">REPORTER CONTEXT</div>
+        {reportedConcerns.length > 0 && <div className="reporter-context-group"><strong>What concerned them</strong><div className="context-chip-list">{reportedConcerns.map((value) => <span className="context-chip" key={value}>{REPORTER_CONCERNS.find((item) => item.value === value)?.label || value}</span>)}</div></div>}
+        {reportedActions.length > 0 && <div className="reporter-context-group"><strong>Actions taken</strong><div className="context-chip-list">{reportedActions.map((value) => <span className="context-chip action-chip" key={value}>{REPORTER_ACTIONS.find((item) => item.value === value)?.label || value}</span>)}</div></div>}
+        {detail.reason && <div className="reporter-context-note"><strong>Additional details</strong><p>{detail.reason}</p></div>}
+      </section>}
 
       <section className="evidence-section" aria-labelledby="evidence-title">
         <div className="section-heading">
@@ -873,9 +880,27 @@ function SubmitView({ onBack, onSubmitted }: { onBack: () => void; onSubmitted: 
   const fileInput = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [reason, setReason] = useState("");
+  const [concerns, setConcerns] = useState<ReporterConcern[]>([]);
+  const [actionsTaken, setActionsTaken] = useState<ReporterAction[]>([]);
   const [dragging, setDragging] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  function toggleConcern(value: ReporterConcern) {
+    setConcerns((current) => {
+      if (current.includes(value)) return current.filter((item) => item !== value);
+      if (value === "unsure") return [value];
+      return [...current.filter((item) => item !== "unsure"), value];
+    });
+  }
+
+  function toggleAction(value: ReporterAction) {
+    setActionsTaken((current) => {
+      if (current.includes(value)) return current.filter((item) => item !== value);
+      if (value === "nothing_yet" || value === "unsure") return [value];
+      return [...current.filter((item) => item !== "nothing_yet" && item !== "unsure"), value];
+    });
+  }
 
   function acceptFile(nextFile: File | undefined) {
     setError("");
@@ -912,7 +937,7 @@ function SubmitView({ onBack, onSubmitted }: { onBack: () => void; onSubmitted: 
     setBusy(true);
     setError("");
     try {
-      const report = await submitReport({ file, reason: reason.trim() });
+      const report = await submitReport({ file, reason: reason.trim(), concerns, actionsTaken });
       onSubmitted(report);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The report could not be submitted.");
@@ -955,7 +980,23 @@ function SubmitView({ onBack, onSubmitted }: { onBack: () => void; onSubmitted: 
             )}
           </div>
 
-          <label className="form-field reason-field"><span>What made you suspicious? <small>optional</small></span><textarea value={reason} onChange={(event) => setReason(event.target.value)} placeholder="A short note helps the analyst understand the context." maxLength={2000} rows={3} /></label>
+          <fieldset className="reporter-choice-group">
+            <legend>What made you concerned? <small>Select all that apply</small></legend>
+            <div className="reporter-choice-grid">{REPORTER_CONCERNS.map((item) => <label className={concerns.includes(item.value) ? "reporter-choice selected" : "reporter-choice"} key={item.value}>
+              <input type="checkbox" checked={concerns.includes(item.value)} onChange={() => toggleConcern(item.value)} />
+              <span>{item.label}</span>
+            </label>)}</div>
+          </fieldset>
+
+          <fieldset className="reporter-choice-group action-choice-group">
+            <legend>What have you done so far? <small>Select all that apply</small></legend>
+            <div className="reporter-choice-grid">{REPORTER_ACTIONS.map((item) => <label className={actionsTaken.includes(item.value) ? "reporter-choice selected" : "reporter-choice"} key={item.value}>
+              <input type="checkbox" checked={actionsTaken.includes(item.value)} onChange={() => toggleAction(item.value)} />
+              <span>{item.label}</span>
+            </label>)}</div>
+          </fieldset>
+
+          <label className="form-field reason-field"><span>Anything else the analyst should know? <small>optional</small></span><textarea value={reason} onChange={(event) => setReason(event.target.value)} placeholder="Add context that might help the security team review the message." maxLength={2000} rows={3} /></label>
 
           <div className="upload-privacy"><Info size={14} /><span>Links are not opened and attachments are not executed. The original message is stored with this report for analyst review.</span></div>
           <button className="button button-primary submit-button" type="submit" disabled={busy || !file}>

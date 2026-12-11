@@ -5,6 +5,8 @@ import type {
   ReportStatus,
   ReportStatusReceipt,
   ReportSummary,
+  ReporterAction,
+  ReporterConcern,
 } from "./types";
 import { getAccessToken, notifyUnauthorized } from "./auth";
 
@@ -53,10 +55,14 @@ export function getReportStatus(caseId: string): Promise<ReportStatusReceipt> {
 export async function submitReport(input: {
   file: File;
   reason: string;
+  concerns: ReporterConcern[];
+  actionsTaken: ReporterAction[];
 }): Promise<ReportSummary> {
   const body = new FormData();
   body.set("file", input.file);
   body.set("reason", input.reason);
+  input.concerns.forEach((concern) => body.append("concerns", concern));
+  input.actionsTaken.forEach((action) => body.append("actions_taken", action));
   return request<ReportSummary>("/api/reports", { method: "POST", body });
 }
 

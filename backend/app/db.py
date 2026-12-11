@@ -65,6 +65,8 @@ class Report(Base):
     reporter_sub: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
     reporter_email: Mapped[str | None] = mapped_column(String(254), nullable=True)
     reason: Mapped[str] = mapped_column(Text, default="")
+    concerns: Mapped[list[str]] = mapped_column(JSON, default=list)
+    actions_taken: Mapped[list[str]] = mapped_column(JSON, default=list)
     filename: Mapped[str] = mapped_column(String(255))
     size_bytes: Mapped[int] = mapped_column(Integer)
     subject: Mapped[str] = mapped_column(String(998), default="(no subject)")
